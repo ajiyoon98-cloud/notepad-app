@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>메모장</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --text-muted: #6c757d;
+      --border: #e9ecef;
+      --accent: #4361ee;
+      --accent-hover: #3a56d4;
+      --accent-light: #eef1ff;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --radius: 12px;
+      --sidebar-width: 240px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .logo {
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: var(--bg);
+      border-color: #ced4da;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger:hover {
+      background: #fff5f5;
+      border-color: #ffc9c9;
+      color: #c92a2a;
+    }
+
+    .layout {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+    }
+
+    .sidebar-title {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .category-form {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .category-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .category-form input:focus {
+      border-color: var(--accent);
+    }
+
+    .category-form button {
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .category-list {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .category-item {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      border-radius: 8px;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    .category-item.dragging {
+      opacity: 0.45;
+    }
+
+    .category-item.drag-over {
+      background: var(--accent-light);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    .drag-handle {
+      padding: 8px 4px 8px 6px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: grab;
+      user-select: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      line-height: 1;
+    }
+
+    .category-item:hover .drag-handle {
+      opacity: 0.6;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .category-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      padding: 10px 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 0.875rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .category-btn:hover {
+      background: var(--bg);
+    }
+
+    .category-btn.active {
+      background: var(--accent-light);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .category-edit-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      outline: none;
+      background: var(--surface);
+    }
+
+    .category-actions {
+      display: flex;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .category-item:hover .category-actions,
+    .category-item.editing .category-actions {
+      opacity: 1;
+    }
+
+    .category-icon-btn {
+      padding: 6px 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      line-height: 1;
+      border-radius: 6px;
+    }
+
+    .category-icon-btn:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .category-delete:hover {
+      background: #fff5f5;
+      color: #c92a2a;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .editor-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .current-category {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    textarea {
+      flex: 1;
+      width: 100%;
+      padding: 24px;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: "SF Mono", "Consolas", "Noto Sans Mono", monospace;
+      font-size: 0.9375rem;
+      line-height: 1.7;
+      color: var(--text);
+      background: transparent;
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    footer {
+      padding: 12px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg);
+    }
+
+    .status {
+      display: flex;
+      gap: 16px;
+    }
+
+    .saved-indicator {
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .saved-indicator.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 700px) {
+      .layout {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 200px;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .actions {
+        justify-content: flex-end;
+      }
+
+      main {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="logo">메모장</span>
+    <div class="actions">
+      <button type="button" id="btnSave" class="primary">저장</button>
+      <button type="button" id="btnDownload">다운로드</button>
+      <button type="button" id="btnClear" class="danger">지우기</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="sidebar-title">카테고리</p>
+      <form class="category-form" id="categoryForm">
+        <input type="text" id="categoryInput" placeholder="새 카테고리" maxlength="20" autocomplete="off">
+        <button type="submit" class="primary">추가</button>
+      </form>
+      <ul class="category-list" id="categoryList"></ul>
+    </aside>
+
+    <main>
+      <div class="editor-wrap">
+        <div class="editor-header">
+          <span class="current-category" id="currentCategory">일반</span>
+        </div>
+        <textarea id="editor" placeholder="여기에 메모를 작성하세요..." spellcheck="false"></textarea>
+        <footer>
+          <div class="status">
+            <span id="charCount">0자</span>
+            <span id="lineCount">1줄</span>
+          </div>
+          <span class="saved-indicator" id="savedIndicator">저장됨</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "notepad-data";
+    const LEGACY_KEY = "notepad-content";
+    const DEFAULT_CATEGORY = "일반";
+
+    const editor = document.getElementById("editor");
+    const charCount = document.getElementById("charCount");
+    const lineCount = document.getElementById("lineCount");
+    const savedIndicator = document.getElementById("savedIndicator");
+    const currentCategoryEl = document.getElementById("currentCategory");
+    const categoryList = document.getElementById("categoryList");
+    const categoryForm = document.getElementById("categoryForm");
+    const categoryInput = document.getElementById("categoryInput");
+    const btnSave = document.getElementById("btnSave");
+    const btnDownload = document.getElementById("btnDownload");
+    const btnClear = document.getElementById("btnClear");
+
+    let saveTimer = null;
+    let editingCategory = null;
+    let draggedName = null;
+    let data = {
+      categories: [DEFAULT_CATEGORY],
+      notes: { [DEFAULT_CATEGORY]: "" },
+      activeCategory: DEFAULT_CATEGORY
+    };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          data = JSON.parse(saved);
+        } catch {
+          data = createDefaultData();
+        }
+      } else {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        data = createDefaultData();
+        if (legacy) {
+          data.notes[DEFAULT_CATEGORY] = legacy;
+          localStorage.removeItem(LEGACY_KEY);
+        }
+      }
+
+      if (!data.categories.includes(data.activeCategory)) {
+        data.activeCategory = data.categories[0] || DEFAULT_CATEGORY;
+      }
+    }
+
+    function createDefaultData() {
+      return {
+        categories: [DEFAULT_CATEGORY],
+        notes: { [DEFAULT_CATEGORY]: "" },
+        activeCategory: DEFAULT_CATEGORY
+      };
+    }
+
+    function persistData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getActiveNote() {
+      return data.notes[data.activeCategory] ?? "";
+    }
+
+    function setActiveNote(content) {
+      data.notes[data.activeCategory] = content;
+    }
+
+    function renderCategories() {
+      categoryList.innerHTML = "";
+      data.categories.forEach((name) => {
+        const li = document.createElement("li");
+        li.className = "category-item" + (editingCategory === name ? " editing" : "");
+        li.draggable = editingCategory !== name;
+
+        const handle = document.createElement("span");
+        handle.className = "drag-handle";
+        handle.textContent = "⠿";
+        handle.title = "드래그하여 순서 변경";
+
+        if (editingCategory === name) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "category-edit-input";
+          input.value = name;
+          input.maxLength = 20;
+
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              finishRename(name, input.value);
+            }
+            if (e.key === "Escape") {
+              editingCategory = null;
+              renderCategories();
+            }
+          });
+
+          input.addEventListener("blur", () => {
+            finishRename(name, input.value);
+          });
+
+          li.appendChild(handle);
+          li.appendChild(input);
+          categoryList.appendChild(li);
+          input.focus();
+          input.select();
+          return;
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "category-btn" + (name === data.activeCategory ? " active" : "");
+        btn.textContent = name;
+        btn.title = "클릭: 선택 · 더블클릭: 이름 수정";
+        btn.addEventListener("click", () => switchCategory(name));
+        btn.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          startEditCategory(name);
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "category-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "category-icon-btn";
+        editBtn.title = "이름 수정";
+        editBtn.textContent = "✎";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          startEditCategory(name);
+        });
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "category-icon-btn category-delete";
+        del.title = "카테고리 삭제";
+        del.textContent = "×";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteCategory(name);
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(del);
+
+        li.addEventListener("dragstart", (e) => {
+          draggedName = name;
+          li.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+        });
+
+        li.addEventListener("dragend", () => {
+          li.classList.remove("dragging");
+          draggedName = null;
+          categoryList.querySelectorAll(".category-item").forEach((el) => {
+            el.classList.remove("drag-over");
+          });
+        });
+
+        li.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          if (name !== draggedName) {
+            li.classList.add("drag-over");
+          }
+        });
+
+        li.addEventListener("dragleave", () => {
+          li.classList.remove("drag-over");
+        });
+
+        li.addEventListener("drop", (e) => {
+          e.preventDefault();
+          li.classList.remove("drag-over");
+          if (!draggedName || draggedName === name) return;
+          const from = data.categories.indexOf(draggedName);
+          const to = data.categories.indexOf(name);
+          moveCategory(from, to);
+        });
+
+        li.appendChild(handle);
+        li.appendChild(btn);
+        li.appendChild(actions);
+        categoryList.appendChild(li);
+      });
+
+      currentCategoryEl.textContent = data.activeCategory;
+    }
+
+    function startEditCategory(name) {
+      editingCategory = name;
+      renderCategories();
+    }
+
+    function finishRename(oldName, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) {
+        editingCategory = null;
+        renderCategories();
+        return;
+      }
+      if (data.categories.includes(trimmed)) {
+        alert("이미 존재하는 카테고리입니다.");
+        return;
+      }
+      renameCategory(oldName, trimmed);
+      editingCategory = null;
+      renderCategories();
+    }
+
+    function renameCategory(oldName, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return false;
+      if (data.categories.includes(trimmed)) return false;
+
+      const index = data.categories.indexOf(oldName);
+      data.categories[index] = trimmed;
+      data.notes[trimmed] = data.notes[oldName] ?? "";
+      delete data.notes[oldName];
+
+      if (data.activeCategory === oldName) {
+        data.activeCategory = trimmed;
+        currentCategoryEl.textContent = trimmed;
+      }
+
+      persistData();
+      return true;
+    }
+
+    function moveCategory(fromIndex, toIndex) {
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+      const [item] = data.categories.splice(fromIndex, 1);
+      data.categories.splice(toIndex, 0, item);
+      persistData();
+      renderCategories();
+    }
+
+    function switchCategory(name) {
+      if (name === data.activeCategory) return;
+      setActiveNote(editor.value);
+      persistData();
+      data.activeCategory = name;
+      editor.value = getActiveNote();
+      renderCategories();
+      updateStats();
+      editor.focus();
+    }
+
+    function addCategory(name) {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      if (data.categories.includes(trimmed)) {
+        switchCategory(trimmed);
+        return;
+      }
+      setActiveNote(editor.value);
+      data.categories.push(trimmed);
+      data.notes[trimmed] = "";
+      data.activeCategory = trimmed;
+      editor.value = "";
+      persistData();
+      renderCategories();
+      updateStats();
+      categoryInput.value = "";
+      editor.focus();
+    }
+
+    function deleteCategory(name) {
+      if (data.categories.length <= 1) {
+        alert("카테고리는 최소 1개 이상 필요합니다.");
+        return;
+      }
+      if (!confirm(`"${name}" 카테고리를 삭제할까요?\n해당 메모도 함께 삭제됩니다.`)) return;
+
+      data.categories = data.categories.filter((c) => c !== name);
+      delete data.notes[name];
+
+      if (data.activeCategory === name) {
+        data.activeCategory = data.categories[0];
+        editor.value = getActiveNote();
+      }
+
+      persistData();
+      renderCategories();
+      updateStats();
+    }
+
+    function updateStats() {
+      const text = editor.value;
+      charCount.textContent = text.length.toLocaleString() + "자";
+      const lines = text.length === 0 ? 1 : text.split("\n").length;
+      lineCount.textContent = lines.toLocaleString() + "줄";
+    }
+
+    function showSaved() {
+      savedIndicator.classList.add("show");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        savedIndicator.classList.remove("show");
+      }, 2000);
+    }
+
+    function saveContent() {
+      setActiveNote(editor.value);
+      persistData();
+      showSaved();
+    }
+
+    function downloadContent() {
+      const text = editor.value;
+      if (!text.trim()) return;
+
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = data.activeCategory + "-" + new Date().toISOString().slice(0, 10) + ".txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearContent() {
+      if (editor.value && !confirm("현재 카테고리의 메모를 모두 지울까요?")) return;
+      editor.value = "";
+      setActiveNote("");
+      persistData();
+      updateStats();
+      editor.focus();
+    }
+
+    categoryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      addCategory(categoryInput.value);
+    });
+
+    editor.addEventListener("input", () => {
+      updateStats();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveContent, 800);
+    });
+
+    btnSave.addEventListener("click", saveContent);
+    btnDownload.addEventListener("click", downloadContent);
+    btnClear.addEventListener("click", clearContent);
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        saveContent();
+      }
+    });
+
+    loadData();
+    editor.value = getActiveNote();
+    renderCategories();
+    updateStats();
+    editor.focus();
+  </script>
+</body>
+</html>
